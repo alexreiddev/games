@@ -2,51 +2,433 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cosmic Blaster</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000814">
+  <title>Arcade — Browser Games</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --cyan:   #00eeff;
+      --purple: #a855f7;
+      --orange: #f97316;
+      --green:  #22c55e;
+      --pink:   #ec4899;
+      --bg:     #000814;
+      --card-bg: #030d1f;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      font-family: 'Courier New', monospace;
+      color: #e0f0ff;
+      overflow-x: hidden;
+    }
+
+    /* ── Stars canvas ── */
+    #stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Page wrapper ── */
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 16px 60px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      padding: 44px 0 32px;
+    }
+    .logo {
+      font-size: clamp(1.8rem, 7vw, 3rem);
+      font-weight: bold;
+      letter-spacing: 4px;
+      color: var(--cyan);
+      text-shadow: 0 0 30px var(--cyan), 0 0 60px #00eeff44;
+    }
+    .logo span { color: #fff; }
+    .subtitle {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: #4a7fa0;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .divider {
+      width: 80px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      margin: 18px auto 0;
+    }
+
+    /* ── Search / filter bar ── */
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-wrap {
+      flex: 1;
+      min-width: 160px;
+      position: relative;
+    }
+    .search-wrap input {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid #0ff3;
+      border-radius: 6px;
+      padding: 9px 12px 9px 34px;
+      color: #cef;
+      font-family: inherit;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-wrap input:focus { border-color: var(--cyan); }
+    .search-wrap::before {
+      content: '🔍';
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+    .filter-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: transparent;
+      border: 1px solid #0ff3;
+      color: #5aaccc;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .filter-btn:hover, .filter-btn.active {
+      background: var(--cyan);
+      color: #000;
+      border-color: var(--cyan);
+    }
+
+    /* ── Grid ── */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+      gap: 18px;
+    }
+
+    /* ── Game card ── */
+    .game-card {
+      background: var(--card-bg);
+      border: 1px solid #0ff2;
+      border-radius: 12px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+      cursor: pointer;
+      position: relative;
+    }
+    .game-card:hover, .game-card:focus-visible {
+      transform: translateY(-4px);
+      border-color: var(--card-accent, var(--cyan));
+      box-shadow: 0 8px 32px color-mix(in srgb, var(--card-accent, var(--cyan)) 30%, transparent);
+      outline: none;
+    }
+    .game-card:active { transform: translateY(-1px); }
+
+    .card-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(3rem, 10vw, 5rem);
+      background: var(--card-thumb-bg, #020e20);
+      position: relative;
+      overflow: hidden;
+    }
+    .card-thumb::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 60%, var(--card-accent, var(--cyan)) 0%, transparent 70%);
+      opacity: 0.12;
+      transition: opacity 0.2s;
+    }
+    .game-card:hover .card-thumb::after { opacity: 0.22; }
+
+    .card-body {
+      padding: 14px 16px 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: bold;
+      color: #dff;
+      letter-spacing: 1px;
+    }
+    .card-desc {
+      font-size: 0.75rem;
+      color: #5a8aaa;
+      line-height: 1.5;
+      flex: 1;
+    }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+    .card-tag {
+      font-size: 0.65rem;
+      letter-spacing: 1px;
+      padding: 3px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--card-accent, var(--cyan));
+      color: var(--card-accent, var(--cyan));
+      text-transform: uppercase;
+    }
+    .play-btn {
+      font-size: 0.72rem;
+      letter-spacing: 1px;
+      padding: 5px 14px;
+      border-radius: 4px;
+      border: 1px solid var(--card-accent, var(--cyan));
+      color: var(--card-accent, var(--cyan));
+      background: transparent;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .play-btn:hover { background: var(--card-accent, var(--cyan)); color: #000; }
+
+    .badge-new {
+      position: absolute;
+      top: 8px; right: 8px;
+      background: var(--orange);
+      color: #000;
+      font-size: 0.6rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      padding: 2px 7px;
+      border-radius: 10px;
+      text-transform: uppercase;
+    }
+
+    /* ── Empty state ── */
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      color: #2a4a60;
+    }
+    .empty .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty p { font-size: 0.85rem; letter-spacing: 1px; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 30px 0 10px;
+      color: #1a3a55;
+      font-size: 0.7rem;
+      letter-spacing: 1px;
+    }
+  </style>
 </head>
 <body>
-  <div id="game-container">
-    <canvas id="gameCanvas"></canvas>
 
-    <div id="hud">
-      <div id="score-display">SCORE: <span id="score">0</span></div>
-      <div id="lives-display">LIVES: <span id="lives">❤️❤️❤️</span></div>
-      <div id="level-display">WAVE: <span id="level">1</span></div>
-      <div id="hi-display">BEST: <span id="hi-score">0</span></div>
+<canvas id="stars"></canvas>
+
+<div class="page">
+  <header>
+    <div class="logo">👾 <span>ARCADE</span></div>
+    <p class="subtitle">Browser · Free · No Install</p>
+    <div class="divider"></div>
+  </header>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <input type="search" id="search" placeholder="Search games…" autocomplete="off">
     </div>
-
-    <div id="overlay" class="visible">
-      <div id="menu-box">
-        <h1>🚀 COSMIC BLASTER</h1>
-        <p class="tagline">Defend the galaxy — one wave at a time</p>
-        <div class="controls-info">
-          <span>← → Move</span>
-          <span>SPACE Shoot</span>
-          <span>P Pause</span>
-        </div>
-        <button id="start-btn">START GAME</button>
-        <div id="hi-score-display"></div>
-      </div>
-    </div>
-
-    <div id="gameover-overlay" class="hidden">
-      <div id="gameover-box">
-        <h2 id="gameover-title">GAME OVER</h2>
-        <p id="final-score"></p>
-        <p id="new-record" class="hidden">🏆 NEW HIGH SCORE!</p>
-        <button id="restart-btn">PLAY AGAIN</button>
-      </div>
-    </div>
-
-    <div id="pause-overlay" class="hidden">
-      <div id="pause-box">
-        <h2>PAUSED</h2>
-        <button id="resume-btn">RESUME</button>
-      </div>
+    <div class="filter-btns">
+      <button class="filter-btn active" data-tag="all">All</button>
+      <button class="filter-btn" data-tag="action">Action</button>
+      <button class="filter-btn" data-tag="puzzle">Puzzle</button>
+      <button class="filter-btn" data-tag="arcade">Arcade</button>
     </div>
   </div>
-  <script src="game.js"></script>
+
+  <div class="games-grid" id="grid"></div>
+
+  <footer>MORE GAMES COMING SOON &nbsp;·&nbsp; PLAY IN ANY BROWSER</footer>
+</div>
+
+<script>
+// ── Game catalogue ─────────────────────────────────────────────────────────────
+const GAMES = [
+  {
+    id: 'cosmic-blaster',
+    title: 'Cosmic Blaster',
+    desc: 'Pilot your ship through endless waves of alien enemies. Grab power-ups and survive as long as you can.',
+    tag: 'action',
+    emoji: '🚀',
+    accent: '#00eeff',
+    thumbBg: '#020e22',
+    url: 'cosmic-blaster/',
+    isNew: true,
+  },
+  // placeholder cards for upcoming games
+  {
+    id: 'coming-soon-1',
+    title: 'Block Breaker',
+    desc: 'Classic brick-smashing action. Coming soon.',
+    tag: 'arcade',
+    emoji: '🧱',
+    accent: '#f97316',
+    thumbBg: '#1a0800',
+    url: null,
+  },
+  {
+    id: 'coming-soon-2',
+    title: 'Neon Snake',
+    desc: 'Grow your glowing snake without hitting yourself. Coming soon.',
+    tag: 'arcade',
+    emoji: '🐍',
+    accent: '#22c55e',
+    thumbBg: '#001a08',
+    url: null,
+  },
+  {
+    id: 'coming-soon-3',
+    title: 'Hex Puzzle',
+    desc: 'A satisfying colour-matching puzzle game. Coming soon.',
+    tag: 'puzzle',
+    emoji: '🔷',
+    accent: '#a855f7',
+    thumbBg: '#0d0020',
+    url: null,
+  },
+];
+
+// ── Stars background ──────────────────────────────────────────────────────────
+(function () {
+  const c = document.getElementById('stars');
+  const ctx = c.getContext('2d');
+  let stars = [];
+  function resize() {
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({ length: 160 }, () => ({
+      x: Math.random() * c.width, y: Math.random() * c.height,
+      r: Math.random() * 1.4 + 0.2, speed: Math.random() * 0.25 + 0.05,
+      b: Math.random(),
+    }));
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  function tick() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    const t = Date.now() / 900;
+    stars.forEach(s => {
+      s.y += s.speed;
+      if (s.y > c.height) { s.y = 0; s.x = Math.random() * c.width; }
+      const a = 0.3 + 0.7 * ((Math.sin(t + s.b * 10) + 1) / 2);
+      ctx.fillStyle = `rgba(180,210,255,${a})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+// ── Render grid ───────────────────────────────────────────────────────────────
+let activeTag = 'all';
+let searchVal = '';
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  const q = searchVal.toLowerCase();
+  const filtered = GAMES.filter(g => {
+    const matchTag = activeTag === 'all' || g.tag === activeTag;
+    const matchSearch = !q || g.title.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q);
+    return matchTag && matchSearch;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty"><div class="empty-icon">🛸</div><p>NO GAMES FOUND</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(g => {
+    const clickable = !!g.url;
+    const tag = `<span class="card-tag">${g.tag}</span>`;
+    const btn = clickable
+      ? `<button class="play-btn" onclick="event.stopPropagation();location.href='${g.url}'">▶ PLAY</button>`
+      : `<button class="play-btn" style="opacity:0.35;cursor:default" disabled>SOON</button>`;
+
+    return `
+      <div class="game-card${clickable ? '' : ' locked'}"
+           role="${clickable ? 'link' : 'article'}"
+           tabindex="${clickable ? '0' : '-1'}"
+           style="--card-accent:${g.accent};--card-thumb-bg:${g.thumbBg}"
+           ${clickable ? `onclick="location.href='${g.url}'"
+           onkeydown="if(event.key==='Enter')location.href='${g.url}'"` : ''}>
+        ${g.isNew ? '<span class="badge-new">New</span>' : ''}
+        <div class="card-thumb">${g.emoji}</div>
+        <div class="card-body">
+          <div class="card-title">${g.title}</div>
+          <div class="card-desc">${g.desc}</div>
+          <div class="card-footer">${tag}${btn}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── Filter buttons ────────────────────────────────────────────────────────────
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeTag = btn.dataset.tag;
+    renderGrid();
+  });
+});
+
+// ── Search ────────────────────────────────────────────────────────────────────
+document.getElementById('search').addEventListener('input', e => {
+  searchVal = e.target.value;
+  renderGrid();
+});
+
+renderGrid();
+</script>
 </body>
 </html>

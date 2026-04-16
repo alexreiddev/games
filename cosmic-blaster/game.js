@@ -500,21 +500,26 @@ document.getElementById('restart-btn').addEventListener('click', () => {
 });
 document.getElementById('resume-btn').addEventListener('click', resume);
 
-// Touch/mouse support
-let touchStartX = null;
-canvas.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
-canvas.addEventListener('touchmove', e => {
-  if (touchStartX === null) return;
-  const dx = e.touches[0].clientX - touchStartX;
-  if (dx > 10) { keys['ArrowRight'] = true; keys['ArrowLeft'] = false; }
-  else if (dx < -10) { keys['ArrowLeft'] = true; keys['ArrowRight'] = false; }
-}, { passive: true });
-canvas.addEventListener('touchend', () => {
-  keys['ArrowLeft'] = false; keys['ArrowRight'] = false;
-  keys[' '] = true;
-  setTimeout(() => { keys[' '] = false; }, 100);
-  touchStartX = null;
-}, { passive: true });
+// On-screen buttons — hold to move/fire, tap to pause
+function bindHoldBtn(id, key) {
+  const el = document.getElementById(id);
+  const press = e => { e.preventDefault(); keys[key] = true; el.classList.add('pressed'); };
+  const release = () => { keys[key] = false; el.classList.remove('pressed'); };
+  el.addEventListener('touchstart',  press,   { passive: false });
+  el.addEventListener('touchend',    release, { passive: true });
+  el.addEventListener('touchcancel', release, { passive: true });
+  el.addEventListener('mousedown',   press);
+  el.addEventListener('mouseup',     release);
+  el.addEventListener('mouseleave',  release);
+}
+bindHoldBtn('btn-left',  'ArrowLeft');
+bindHoldBtn('btn-right', 'ArrowRight');
+bindHoldBtn('btn-fire',  ' ');
+
+document.getElementById('btn-pause').addEventListener('click', () => {
+  if (state === 'playing') pause();
+  else if (state === 'paused') resume();
+});
 
 function pause() {
   state = 'paused';

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000814">
+  <title>Cosmic Blaster</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container">
+
+    <!-- Canvas area + overlays -->
+    <div id="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <div id="hud">
+        <div>SCORE: <span id="score">0</span></div>
+        <div>WAVE: <span id="level">1</span></div>
+        <div><span id="lives">❤️❤️❤️</span></div>
+        <div>BEST: <span id="hi-score">0</span></div>
+      </div>
+
+      <div id="overlay" class="visible">
+        <div id="menu-box">
+          <a id="back-link" href="../">← ARCADE</a>
+          <h1>🚀 COSMIC BLASTER</h1>
+          <p class="tagline">Defend the galaxy — one wave at a time</p>
+          <div class="controls-info">
+            <span>👈 Move</span>
+            <span>🔥 Shoot</span>
+            <span>⏸ Pause</span>
+          </div>
+          <button id="start-btn">START GAME</button>
+          <div id="hi-score-display"></div>
+        </div>
+      </div>
+
+      <div id="gameover-overlay" class="hidden">
+        <div id="gameover-box">
+          <h2>GAME OVER</h2>
+          <p id="final-score"></p>
+          <p id="new-record" class="hidden">🏆 NEW HIGH SCORE!</p>
+          <button id="restart-btn">PLAY AGAIN</button>
+        </div>
+      </div>
+
+      <div id="pause-overlay" class="hidden">
+        <div id="pause-box">
+          <h2>PAUSED</h2>
+          <button id="resume-btn">RESUME</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- On-screen controls -->
+    <div id="controls">
+      <div id="move-btns">
+        <button id="btn-left"  class="ctrl-btn">◀</button>
+        <button id="btn-right" class="ctrl-btn">▶</button>
+      </div>
+      <div id="action-btns">
+        <button id="btn-fire"  class="ctrl-btn fire-btn">🔥</button>
+        <button id="btn-pause" class="ctrl-btn pause-btn">⏸</button>
+      </div>
+    </div>
+
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
